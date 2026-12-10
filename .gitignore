@@ -49,3 +49,6 @@ Thumbs.db
 /android/capacitor-cordova-android-plugins
 .firebase
 .env
+
+*-firebase-adminsdk-*.json
+serviceAccount*.json
