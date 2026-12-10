@@ -7,13 +7,13 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if isOwner(uid);
       allow create: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['email','displayName','createdAt'])
-        && request.resource.data.displayName is string
-        && request.resource.data.displayName.size() <= 80;
+        && request.resource.data.keys().hasOnly(['email','name','createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 80;
       allow update: if isOwner(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName'])
-        && request.resource.data.displayName is string
-        && request.resource.data.displayName.size() <= 80;
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 80;
       allow delete: if isOwner(uid);
 
       match /cards/{cardId} {

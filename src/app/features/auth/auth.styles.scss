@@ -53,3 +53,19 @@ a {
   color: var(--ion-color-medium);
   margin-top: 14px;
 }
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0;
+  color: var(--ion-color-medium);
+  font-size: 13px;
+}
+.or::before,
+.or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--ion-border-color, rgba(128, 128, 128, 0.3));
+}

@@ -15,6 +15,8 @@ export class AuthService {
   readonly ready = signal(false);
   readonly isLoggedIn = computed(() => !!this.user());
   readonly mode = this.backend.mode;
+  readonly googleSupported = this.backend.googleSupported;
+  readonly usesPassword = () => this.backend.usesPassword;
   readonly newDeviceAlert = signal(false);
   fresh = false;
 
@@ -53,6 +55,26 @@ export class AuthService {
     }
     const known = await this.activity.logLogin(user.uid);
     this.newDeviceAlert.set(!known);
+  }
+
+  async signInWithGoogle(): Promise<void> {
+    this.fresh = true;
+    let res: { user: AuthUser; isNew: boolean };
+    try {
+      res = await this.backend.signInWithGoogle();
+    } catch (e) {
+      this.fresh = false;
+      throw e;
+    }
+    const { user } = res;
+    const existing = await this.backend.get<Profile>(`users/${user.uid}`);
+    if (!existing) {
+      const profile: Profile = { name: user.displayName || user.email.split('@')[0], email: user.email.toLowerCase(), createdAt: Date.now() };
+      await this.backend.set(`users/${user.uid}`, profile);
+      await this.activity.log('register', 'Cuenta creada con Google', user.uid);
+    }
+    const known = await this.activity.logLogin(user.uid);
+    this.newDeviceAlert.set(!known && !!existing);
   }
 
   async signUp(name: string, email: string, password: string): Promise<void> {
@@ -95,7 +117,7 @@ export class AuthService {
     return this.backend.sendEmailVerification();
   }
 
-  reauthenticate(password: string): Promise<void> {
+  reauthenticate(password?: string): Promise<void> {
     return this.backend.reauthenticate(password);
   }
 

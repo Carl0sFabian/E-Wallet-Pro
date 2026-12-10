@@ -254,11 +254,14 @@ export class SettingsPage {
   async deleteAccount(): Promise<void> {
     const ok = await this.ui.confirm('Eliminar cuenta', 'Se borrarán tu cuenta, tarjetas, recordatorios y actividad. No se puede deshacer.', 'Continuar', true);
     if (!ok) return;
-    const password = await this.ui.prompt('Confirma tu contraseña', 'Por seguridad, escríbela para eliminar tu cuenta.');
-    if (!password) return;
+    let password: string | null | undefined;
+    if (this.auth.usesPassword()) {
+      password = await this.ui.prompt('Confirma tu contraseña', 'Por seguridad, escríbela para eliminar tu cuenta.');
+      if (!password) return;
+    }
     try {
       await this.ui.busy(async () => {
-        await this.auth.reauthenticate(password);
+        await this.auth.reauthenticate(password ?? undefined);
         await this.auth.deleteAccount();
       }, 'Eliminando…');
       this.ui.success('Cuenta eliminada');

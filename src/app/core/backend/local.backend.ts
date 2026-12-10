@@ -106,6 +106,13 @@ export class LocalBackend extends Backend {
     return user;
   }
 
+  readonly googleSupported = false;
+  readonly usesPassword = true;
+
+  async signInWithGoogle(): Promise<{ user: AuthUser; isNew: boolean }> {
+    throw { code: 'local/google-unavailable' };
+  }
+
   async signOut(): Promise<void> {
     localStorage.removeItem(SESSION_KEY);
     this.user$.next(null);
@@ -119,9 +126,9 @@ export class LocalBackend extends Backend {
     return;
   }
 
-  async reauthenticate(password: string): Promise<void> {
+  async reauthenticate(password?: string): Promise<void> {
     const acc = this.current();
-    if ((await hashPassword(password, acc.salt)) !== acc.hash) throw { code: 'local/invalid-credential' };
+    if ((await hashPassword(password ?? '', acc.salt)) !== acc.hash) throw { code: 'local/invalid-credential' };
   }
 
   async updateDisplayName(name: string): Promise<void> {

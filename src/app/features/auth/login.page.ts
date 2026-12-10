@@ -3,7 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { IonButton, IonContent, IonIcon, IonInput, IonInputPasswordToggle, IonSpinner } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { lockClosedOutline, logInOutline, mailOutline } from 'ionicons/icons';
+import { lockClosedOutline, logInOutline, logoGoogle, mailOutline } from 'ionicons/icons';
 import { AuthService } from '../../core/services/auth.service';
 import { UiService } from '../../core/services/ui.service';
 import { friendlyError } from '../../core/utils/errors';
@@ -66,6 +66,13 @@ import { LogoComponent } from '../../shared/logo.component';
             }
           </ion-button>
           <ion-button expand="block" fill="outline" routerLink="/register" class="ion-margin-top">Crear cuenta</ion-button>
+          @if (auth.googleSupported) {
+            <div class="or"><span>o</span></div>
+            <ion-button expand="block" fill="outline" color="medium" (click)="google()" [disabled]="busy()">
+              <ion-icon slot="start" name="logo-google"></ion-icon>
+              Continuar con Google
+            </ion-button>
+          }
         </form>
         @if (auth.mode === 'local') {
           <p class="demo">Modo demo: tus datos se guardan solo en este dispositivo.</p>
@@ -87,7 +94,7 @@ export class LoginPage {
   });
 
   constructor() {
-    addIcons({ mailOutline, lockClosedOutline, logInOutline });
+    addIcons({ mailOutline, lockClosedOutline, logInOutline, logoGoogle });
   }
 
   async submit(): Promise<void> {
@@ -102,6 +109,21 @@ export class LoginPage {
       if (this.auth.newDeviceAlert()) this.ui.toast('Inicio de sesión desde un dispositivo nuevo', 'warning', 'warning-outline');
     } catch (e) {
       this.ui.error(friendlyError(e));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  async google(): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    try {
+      await this.auth.signInWithGoogle();
+      await this.router.navigateByUrl('/app/cards', { replaceUrl: true });
+      if (this.auth.newDeviceAlert()) this.ui.toast('Inicio de sesión desde un dispositivo nuevo', 'warning', 'warning-outline');
+    } catch (e) {
+      const code = (e as { code?: string })?.code;
+      if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') this.ui.error(friendlyError(e));
     } finally {
       this.busy.set(false);
     }

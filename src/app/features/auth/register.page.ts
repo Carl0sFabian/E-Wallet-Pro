@@ -3,7 +3,7 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { Router, RouterLink } from '@angular/router';
 import { IonButton, IonContent, IonIcon, IonInput, IonInputPasswordToggle, IonSpinner } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { lockClosedOutline, mailOutline, personOutline } from 'ionicons/icons';
+import { lockClosedOutline, logoGoogle, mailOutline, personOutline } from 'ionicons/icons';
 import { AuthService } from '../../core/services/auth.service';
 import { UiService } from '../../core/services/ui.service';
 import { friendlyError } from '../../core/utils/errors';
@@ -72,6 +72,13 @@ const sameAs = (c: AbstractControl): ValidationErrors | null =>
               Crear cuenta
             }
           </ion-button>
+          @if (auth.googleSupported) {
+            <div class="or"><span>o</span></div>
+            <ion-button expand="block" fill="outline" color="medium" (click)="google()" [disabled]="busy()">
+              <ion-icon slot="start" name="logo-google"></ion-icon>
+              Registrarme con Google
+            </ion-button>
+          }
           <div class="links ion-margin-top">
             <span>¿Ya tienes cuenta?</span>
             <a routerLink="/login">Inicia sesión</a>
@@ -82,7 +89,7 @@ const sameAs = (c: AbstractControl): ValidationErrors | null =>
   `
 })
 export class RegisterPage {
-  private readonly auth = inject(AuthService);
+  readonly auth = inject(AuthService);
   private readonly ui = inject(UiService);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
@@ -101,7 +108,7 @@ export class RegisterPage {
   readonly strength = computed(() => passwordStrength(this.pwd()));
 
   constructor() {
-    addIcons({ personOutline, mailOutline, lockClosedOutline });
+    addIcons({ personOutline, mailOutline, lockClosedOutline, logoGoogle });
     this.form.controls.password.valueChanges.subscribe((v) => this.pwd.set(v));
   }
 
@@ -116,6 +123,20 @@ export class RegisterPage {
       this.ui.success('Cuenta creada. Revisa tu correo para verificarla');
     } catch (e) {
       this.ui.error(friendlyError(e));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  async google(): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    try {
+      await this.auth.signInWithGoogle();
+      await this.router.navigateByUrl('/app/cards', { replaceUrl: true });
+    } catch (e) {
+      const code = (e as { code?: string })?.code;
+      if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') this.ui.error(friendlyError(e));
     } finally {
       this.busy.set(false);
     }

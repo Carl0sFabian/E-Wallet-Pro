@@ -6,10 +6,13 @@ export abstract class Backend {
   abstract authState(): Observable<AuthUser | null>;
   abstract signIn(email: string, password: string): Promise<AuthUser>;
   abstract signUp(name: string, email: string, password: string): Promise<AuthUser>;
+  abstract readonly googleSupported: boolean;
+  abstract readonly usesPassword: boolean;
+  abstract signInWithGoogle(): Promise<{ user: AuthUser; isNew: boolean }>;
   abstract signOut(): Promise<void>;
   abstract sendPasswordReset(email: string): Promise<void>;
   abstract sendEmailVerification(): Promise<void>;
-  abstract reauthenticate(password: string): Promise<void>;
+  abstract reauthenticate(password?: string): Promise<void>;
   abstract updateDisplayName(name: string): Promise<void>;
   abstract deleteAccount(): Promise<void>;
 

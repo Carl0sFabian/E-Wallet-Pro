@@ -1,8 +1,13 @@
 import { Injectable } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
 import { FirebaseApp, getApps, initializeApp } from 'firebase/app';
 import {
   Auth,
   EmailAuthProvider,
+  GoogleAuthProvider,
+  getAdditionalUserInfo,
+  reauthenticateWithPopup,
+  signInWithPopup,
   createUserWithEmailAndPassword,
   deleteUser,
   getAuth,
@@ -44,6 +49,7 @@ const toAuthUser = (u: User): AuthUser => ({
 @Injectable()
 export class FirebaseBackend extends Backend {
   readonly mode = 'firebase' as const;
+  readonly googleSupported = !Capacitor.isNativePlatform();
   private readonly app: FirebaseApp = getApps()[0] ?? initializeApp(environment.firebase);
   private readonly auth: Auth = getAuth(this.app);
   private readonly db: Firestore = getFirestore(this.app);
@@ -65,6 +71,15 @@ export class FirebaseBackend extends Backend {
     return toAuthUser(res.user);
   }
 
+  get usesPassword(): boolean {
+    return !!this.auth.currentUser?.providerData.some((p) => p.providerId === 'password');
+  }
+
+  async signInWithGoogle(): Promise<{ user: AuthUser; isNew: boolean }> {
+    const res = await signInWithPopup(this.auth, new GoogleAuthProvider());
+    return { user: toAuthUser(res.user), isNew: !!getAdditionalUserInfo(res)?.isNewUser };
+  }
+
   signOut(): Promise<void> {
     return signOut(this.auth);
   }
@@ -77,10 +92,14 @@ export class FirebaseBackend extends Backend {
     if (this.auth.currentUser) await sendEmailVerification(this.auth.currentUser);
   }
 
-  async reauthenticate(password: string): Promise<void> {
+  async reauthenticate(password?: string): Promise<void> {
     const u = this.auth.currentUser;
     if (!u || !u.email) throw { code: 'auth/requires-recent-login' };
-    await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, password));
+    if (!this.usesPassword) {
+      await reauthenticateWithPopup(u, new GoogleAuthProvider());
+      return;
+    }
+    await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, password ?? ''));
   }
 
   async updateDisplayName(name: string): Promise<void> {
