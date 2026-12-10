@@ -1,3 +1,4 @@
+import { CountUpDirective } from '../../shared/count-up.directive';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
@@ -29,6 +30,7 @@ import { CardFormComponent } from './card-form.component';
   selector: 'app-cards',
   standalone: true,
   imports: [
+    CountUpDirective,
     IonHeader,
     IonToolbar,
     IonTitle,
@@ -64,9 +66,9 @@ import { CardFormComponent } from './card-form.component';
 
         @if (!cards.loading() && cards.cards().length) {
           <div class="stat-row">
-            <div class="stat"><strong>{{ cards.cards().length }}</strong><span>Tarjetas</span></div>
-            <div class="stat"><strong>{{ cards.active() }}</strong><span>Activas</span></div>
-            <div class="stat"><strong>{{ cards.frozen() }}</strong><span>Congeladas</span></div>
+            <div class="stat"><strong [appCountUp]="cards.cards().length">0</strong><span>Tarjetas</span></div>
+            <div class="stat"><strong [appCountUp]="cards.active()">0</strong><span>Activas</span></div>
+            <div class="stat"><strong [appCountUp]="cards.frozen()">0</strong><span>Congeladas</span></div>
           </div>
         }
 

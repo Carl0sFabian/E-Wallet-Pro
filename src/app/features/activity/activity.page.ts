@@ -65,7 +65,7 @@ const META: Record<ActivityType, { label: string; icon: string; tone: string }> 
           <div class="section-label">{{ g.day }}</div>
           <div class="surface list">
             @for (a of g.items; track a.id) {
-              <div class="row" [class.alert]="a.newDevice || a.type === 'pin_failed'">
+              <div class="row activity-item" [class.alert]="a.newDevice || a.type === 'pin_failed'">
                 <div class="ico" [style.color]="'var(--ion-color-' + meta(a).tone + ')'">
                   <ion-icon [name]="meta(a).icon"></ion-icon>
                 </div>
