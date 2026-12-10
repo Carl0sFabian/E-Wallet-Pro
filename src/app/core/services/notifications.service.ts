@@ -28,7 +28,7 @@ export class NotificationsService {
       const cards = this.cards.cards();
       const reminders = this.reminders.reminders();
       const days = this.settings.settings().expiryReminderDays;
-      if (this.auth.user()) this.sync(cards, reminders, days);
+      if (this.auth.user()) queueMicrotask(() => void this.sync(cards, reminders, days));
     });
   }
 
