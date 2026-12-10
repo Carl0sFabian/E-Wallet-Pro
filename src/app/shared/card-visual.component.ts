@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, ElementRef, Input, NgZone, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { IonIcon } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { snowOutline, star, wifiOutline } from 'ionicons/icons';
@@ -10,6 +10,7 @@ import { BRAND_LABEL, formatCard, maskCard, themeGradient } from '../core/utils/
   standalone: true,
   imports: [IonIcon],
   template: `
+    <div class="tilt" #tiltEl>
     <div class="card" [class.compact]="compact" [class.frozen]="frozen" [style.background]="gradient">
       <div class="shine"></div>
       <div class="top">
@@ -46,10 +47,59 @@ import { BRAND_LABEL, formatCard, maskCard, themeGradient } from '../core/utils/
           <span>Congelada</span>
         </div>
       }
+      <div class="foil"></div>
+      <div class="irid"></div>
+      <div class="rim"></div>
+    </div>
     </div>
   `,
   styles: [
     `
+      :host {
+        --rx: 0deg;
+        --ry: 0deg;
+        --tz: 0px;
+        --s: 1;
+        --h: 0;
+        --mx: 0.5;
+        display: block;
+        touch-action: pan-y;
+        filter: drop-shadow(0 calc(8px + 26px * var(--h)) calc(16px + 34px * var(--h)) rgba(30, 27, 75, calc(0.28 + 0.32 * var(--h))));
+        transition: filter 0.25s ease;
+      }
+      .tilt {
+        perspective: 1500px;
+      }
+      .card {
+        transform: translateZ(var(--tz)) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--s));
+        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        will-change: transform;
+      }
+      .foil,
+      .irid,
+      .rim {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+      }
+      .foil {
+        background: linear-gradient(102deg, transparent 36%, rgba(255, 255, 255, 0.28) 46%, rgba(255, 255, 255, 0.62) 50%, rgba(255, 255, 255, 0.28) 54%, transparent 64%);
+        background-size: 260% 100%;
+        background-position-x: calc(var(--mx) * 100%);
+        mix-blend-mode: screen;
+        opacity: calc(0.85 * var(--h));
+        transition: opacity 0.25s ease;
+      }
+      .irid {
+        background: linear-gradient(115deg, rgba(139, 92, 246, 0.55) 0%, transparent 20%, rgba(236, 72, 153, 0.4) 38%, transparent 50%, rgba(245, 158, 11, 0.4) 62%, transparent 80%, rgba(34, 211, 238, 0.5) 100%);
+        mix-blend-mode: color-dodge;
+        opacity: calc(0.7 * var(--h));
+        transition: opacity 0.3s ease;
+      }
+      .rim {
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, calc(0.5 * var(--h))), inset 0 0 calc(18px * var(--h)) rgba(255, 255, 255, calc(0.18 * var(--h)));
+      }
       .card {
         position: relative;
         overflow: hidden;
@@ -60,7 +110,6 @@ import { BRAND_LABEL, formatCard, maskCard, themeGradient } from '../core/utils/
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        box-shadow: 0 14px 30px rgba(30, 27, 75, 0.28);
         width: 100%;
       }
       .card.compact {
@@ -174,7 +223,13 @@ import { BRAND_LABEL, formatCard, maskCard, themeGradient } from '../core/utils/
     `
   ]
 })
-export class CardVisualComponent {
+export class CardVisualComponent implements OnInit, OnDestroy {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly zone = inject(NgZone);
+  private cleanup: (() => void)[] = [];
+
+  @ViewChild('tiltEl', { static: true }) tiltEl!: ElementRef<HTMLElement>;
+  @Input() tilt = true;
   @Input() issuer = '';
   @Input() holder = '';
   @Input() number = '';
@@ -188,6 +243,72 @@ export class CardVisualComponent {
 
   constructor() {
     addIcons({ snowOutline, star, wifiOutline });
+  }
+
+  ngOnInit(): void {
+    if (!this.tilt || typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const el = this.host.nativeElement;
+    const box = el;
+    const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+    let startX = 0;
+    let startY = 0;
+
+    const set = (rx: number, ry: number, tz: number, scale: number, h: number, mx?: number) => {
+      box.style.setProperty('--rx', `${rx}deg`);
+      box.style.setProperty('--ry', `${ry}deg`);
+      box.style.setProperty('--tz', `${tz}px`);
+      box.style.setProperty('--s', String(scale));
+      box.style.setProperty('--h', String(h));
+      if (mx !== undefined) box.style.setProperty('--mx', String(mx));
+    };
+    const reset = () => set(0, 0, 0, 1, 0, 0.5);
+
+    const move = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      const mx = clamp((e.clientX - r.left) / r.width, 0, 1);
+      let sx: number;
+      let sy: number;
+      if (e.pointerType === 'touch') {
+        sx = clamp((e.clientX - startX) / (r.width * 0.55), -1, 1);
+        sy = clamp((e.clientY - startY) / (r.height * 0.55), -1, 1);
+      } else {
+        sx = clamp(((e.clientX - r.left) / r.width - 0.5) * 2, -1, 1);
+        sy = clamp(((e.clientY - r.top) / r.height - 0.5) * 2, -1, 1);
+      }
+      set(-9 * sy, 13 * sx, 46, 1.05, 1, mx);
+    };
+    const down = (e: PointerEvent) => {
+      startX = e.clientX;
+      startY = e.clientY;
+      move(e);
+    };
+    const hide = () => {
+      if (document.hidden) reset();
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') reset();
+    };
+
+    this.zone.runOutsideAngular(() => {
+      const on = <T extends EventTarget>(t: T, type: string, fn: EventListener) => {
+        t.addEventListener(type, fn, { passive: true });
+        this.cleanup.push(() => t.removeEventListener(type, fn));
+      };
+      on(el, 'pointerenter', ((e: PointerEvent) => e.pointerType !== 'touch' && move(e)) as EventListener);
+      on(el, 'pointermove', move as EventListener);
+      on(el, 'pointerdown', down as EventListener);
+      on(el, 'pointerleave', reset);
+      on(el, 'pointercancel', reset);
+      on(el, 'pointerup', ((e: PointerEvent) => e.pointerType === 'touch' && reset()) as EventListener);
+      on(window, 'blur', reset);
+      on(document, 'visibilitychange', hide);
+      on(window, 'keydown', key as EventListener);
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.cleanup.forEach((fn) => fn());
+    this.cleanup = [];
   }
 
   get gradient(): string {
