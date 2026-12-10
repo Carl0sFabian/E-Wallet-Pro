@@ -7,6 +7,8 @@ const MESSAGES: Record<string, string> = {
   'auth/email-already-in-use': 'Ese correo ya tiene una cuenta. Inicia sesión o recupera tu contraseña',
   'auth/weak-password': 'La contraseña es demasiado débil',
   'auth/too-many-requests': 'Demasiados intentos. Inténtalo más tarde',
+  'auth/expired-action-code': 'El enlace venció. Solicita uno nuevo desde la app',
+  'auth/invalid-action-code': 'El enlace ya fue usado o no es válido. Solicita uno nuevo',
   'auth/network-request-failed': 'Sin conexión. Revisa tu internet',
   'auth/requires-recent-login': 'Vuelve a iniciar sesión para continuar',
   'auth/operation-not-allowed': 'El acceso con correo no está habilitado en Firebase',

@@ -113,6 +113,25 @@ export class AuthService {
     await this.backend.sendPasswordReset(email.trim());
   }
 
+  applyEmailVerification(code: string): Promise<void> {
+    return this.backend.applyEmailVerification(code);
+  }
+
+  checkResetCode(code: string): Promise<string> {
+    return this.backend.checkResetCode(code);
+  }
+
+  confirmReset(code: string, password: string): Promise<void> {
+    return this.backend.confirmReset(code, password);
+  }
+
+  async refreshUser(): Promise<void> {
+    if (!this.user()) return;
+    await this.backend.reloadUser();
+    const fresh = await firstValueFrom(this.backend.authState());
+    if (fresh) this.user.set(fresh);
+  }
+
   resendVerification(): Promise<void> {
     return this.backend.sendEmailVerification();
   }

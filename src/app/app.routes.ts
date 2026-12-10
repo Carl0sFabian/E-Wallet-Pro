@@ -5,6 +5,7 @@ export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'app/cards' },
   { path: 'login', canActivate: [guestGuard], loadComponent: () => import('./features/auth/login.page').then((m) => m.LoginPage) },
   { path: 'register', canActivate: [guestGuard], loadComponent: () => import('./features/auth/register.page').then((m) => m.RegisterPage) },
+  { path: 'auth-action', loadComponent: () => import('./features/auth/auth-action.page').then((m) => m.AuthActionPage) },
   { path: 'forgot', canActivate: [guestGuard], loadComponent: () => import('./features/auth/forgot.page').then((m) => m.ForgotPage) },
   { path: 'setup-pin', canActivate: [authGuard], loadComponent: () => import('./features/onboarding/setup-pin.page').then((m) => m.SetupPinPage) },
   {

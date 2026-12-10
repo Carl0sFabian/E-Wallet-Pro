@@ -122,6 +122,22 @@ export class LocalBackend extends Backend {
     return;
   }
 
+  async applyEmailVerification(): Promise<void> {
+    throw { code: 'local/unavailable' };
+  }
+
+  async checkResetCode(): Promise<string> {
+    throw { code: 'local/unavailable' };
+  }
+
+  async confirmReset(): Promise<void> {
+    throw { code: 'local/unavailable' };
+  }
+
+  async reloadUser(): Promise<void> {
+    return;
+  }
+
   async sendEmailVerification(): Promise<void> {
     return;
   }

@@ -4,6 +4,9 @@ import { FirebaseApp, getApps, initializeApp } from 'firebase/app';
 import {
   Auth,
   EmailAuthProvider,
+  applyActionCode,
+  confirmPasswordReset,
+  verifyPasswordResetCode,
   GoogleAuthProvider,
   getAdditionalUserInfo,
   reauthenticateWithPopup,
@@ -90,6 +93,25 @@ export class FirebaseBackend extends Backend {
 
   async sendEmailVerification(): Promise<void> {
     if (this.auth.currentUser) await sendEmailVerification(this.auth.currentUser);
+  }
+
+  applyEmailVerification(code: string): Promise<void> {
+    return applyActionCode(this.auth, code);
+  }
+
+  checkResetCode(code: string): Promise<string> {
+    return verifyPasswordResetCode(this.auth, code);
+  }
+
+  confirmReset(code: string, password: string): Promise<void> {
+    return confirmPasswordReset(this.auth, code, password);
+  }
+
+  async reloadUser(): Promise<void> {
+    const u = this.auth.currentUser;
+    if (!u) return;
+    await u.reload();
+    await u.getIdToken(true);
   }
 
   async reauthenticate(password?: string): Promise<void> {

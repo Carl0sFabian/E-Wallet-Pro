@@ -12,6 +12,10 @@ export abstract class Backend {
   abstract signOut(): Promise<void>;
   abstract sendPasswordReset(email: string): Promise<void>;
   abstract sendEmailVerification(): Promise<void>;
+  abstract applyEmailVerification(code: string): Promise<void>;
+  abstract checkResetCode(code: string): Promise<string>;
+  abstract confirmReset(code: string, password: string): Promise<void>;
+  abstract reloadUser(): Promise<void>;
   abstract reauthenticate(password?: string): Promise<void>;
   abstract updateDisplayName(name: string): Promise<void>;
   abstract deleteAccount(): Promise<void>;
