@@ -17,6 +17,7 @@ export abstract class Backend {
   abstract confirmReset(code: string, password: string): Promise<void>;
   abstract reloadUser(): Promise<void>;
   abstract reauthenticate(password?: string): Promise<void>;
+  abstract updatePassword(password: string): Promise<void>;
   abstract updateDisplayName(name: string): Promise<void>;
   abstract deleteAccount(): Promise<void>;
 

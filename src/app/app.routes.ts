@@ -24,6 +24,8 @@ export const routes: Routes = [
   { path: 'card/:id/qr', canActivate: [authGuard, pinGuard], loadComponent: () => import('./features/qr/qr.page').then((m) => m.QrPage) },
   { path: 'card/:id/pay', canActivate: [authGuard, pinGuard], loadComponent: () => import('./features/pay/pay.page').then((m) => m.PayPage) },
   { path: 'scan', canActivate: [authGuard, pinGuard], loadComponent: () => import('./features/qr/scan.page').then((m) => m.ScanPage) },
+  { path: 'profile', canActivate: [authGuard, pinGuard], loadComponent: () => import('./features/profile/profile.page').then((m) => m.ProfilePage) },
+  { path: 'about', canActivate: [authGuard, pinGuard], loadComponent: () => import('./features/about/about.page').then((m) => m.AboutPage) },
   { path: 'help', canActivate: [authGuard, pinGuard], loadComponent: () => import('./features/help/help.page').then((m) => m.HelpPage) },
   { path: '**', redirectTo: 'app/cards' }
 ];

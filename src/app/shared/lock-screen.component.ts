@@ -26,6 +26,7 @@ import { PinPadComponent } from './pin-pad.component';
         (biometric)="useBiometric()"
       ></app-pin-pad>
       <ion-button fill="clear" size="small" (click)="forgot()">¿Olvidaste tu PIN?</ion-button>
+      <ion-button fill="clear" size="small" color="medium" (click)="logout()">Cerrar sesión</ion-button>
     </div>
   `,
   styles: [
@@ -119,6 +120,10 @@ export class LockScreenComponent {
     if (!ok) return;
     await this.security.removePin();
     await this.auth.signOut();
+  }
+
+  async logout(): Promise<void> {
+    if (await this.ui.confirm('Cerrar sesión', 'Tendrás que ingresar tu correo y contraseña otra vez. Tu PIN seguirá guardado en este dispositivo.', 'Cerrar sesión')) await this.auth.signOut();
   }
 
   private startCooldown(seconds: number): void {

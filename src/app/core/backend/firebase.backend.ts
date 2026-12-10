@@ -20,6 +20,7 @@ import {
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
+  updatePassword,
   updateProfile,
   User
 } from 'firebase/auth';
@@ -122,6 +123,10 @@ export class FirebaseBackend extends Backend {
       return;
     }
     await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, password ?? ''));
+  }
+
+  async updatePassword(password: string): Promise<void> {
+    if (this.auth.currentUser) await updatePassword(this.auth.currentUser, password);
   }
 
   async updateDisplayName(name: string): Promise<void> {

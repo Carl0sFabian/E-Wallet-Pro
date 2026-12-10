@@ -62,6 +62,8 @@ export type ActivityType =
   | 'pin_failed'
   | 'payment'
   | 'password_reset'
+  | 'password_changed'
+  | 'data_exported'
   | 'new_device';
 
 export interface Activity {

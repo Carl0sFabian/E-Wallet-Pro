@@ -93,6 +93,10 @@ export class SecurityService {
     await this.activity.log('pin_removed', 'PIN de este dispositivo');
   }
 
+  forgetPin(uid: string): void {
+    localStorage.removeItem(`ew:pin:${uid}`);
+  }
+
   cooldownSeconds(): number {
     const rec = this.read();
     return rec ? Math.max(0, Math.ceil((rec.lockedUntil - Date.now()) / 1000)) : 0;

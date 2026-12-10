@@ -140,6 +140,12 @@ export class AuthService {
     return this.backend.reauthenticate(password);
   }
 
+  async changePassword(current: string, next: string): Promise<void> {
+    await this.backend.reauthenticate(current);
+    await this.backend.updatePassword(next);
+    await this.activity.log('password_changed', 'Contraseña actualizada');
+  }
+
   async updateName(name: string): Promise<void> {
     const uid = this.user()?.uid;
     if (!uid) return;

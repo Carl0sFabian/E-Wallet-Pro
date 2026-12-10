@@ -1,5 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { Capacitor } from '@capacitor/core';
+import { Share } from '@capacitor/share';
 import {
   IonContent,
   IonHeader,
@@ -18,6 +20,9 @@ import {
 import { addIcons } from 'ionicons';
 import {
   chevronForwardOutline,
+  downloadOutline,
+  informationCircleOutline,
+  mailOutline,
   helpCircleOutline,
   keyOutline,
   lockClosedOutline,
@@ -29,7 +34,11 @@ import {
   trashOutline,
   fingerPrintOutline
 } from 'ionicons/icons';
+import { ActivityService } from '../../core/services/activity.service';
 import { AuthService } from '../../core/services/auth.service';
+import { CardsService } from '../../core/services/cards.service';
+import { RemindersService } from '../../core/services/reminders.service';
+import { maskCard } from '../../core/utils/card.utils';
 import { NotificationsService } from '../../core/services/notifications.service';
 import { SecurityService } from '../../core/services/security.service';
 import { SettingsService } from '../../core/services/settings.service';
@@ -46,7 +55,7 @@ import { friendlyError } from '../../core/utils/errors';
     </ion-header>
     <ion-content>
       <div class="page">
-        <div class="surface profile" (click)="rename()" role="button" tabindex="0">
+        <div class="surface profile" (click)="go('/profile')" role="button" tabindex="0">
           <div class="avatar">{{ initials() }}</div>
           <div class="who">
             <strong>{{ auth.user()?.displayName || 'Sin nombre' }}</strong>
@@ -55,6 +64,36 @@ import { friendlyError } from '../../core/utils/errors';
           </div>
           <ion-icon name="chevron-forward-outline"></ion-icon>
         </div>
+
+        <div class="section-label">Cuenta</div>
+        <ion-list class="rounded">
+          <ion-item button detail="false" (click)="go('/profile')">
+            <ion-icon slot="start" name="person-outline"></ion-icon>
+            <ion-label>Mi perfil</ion-label>
+          </ion-item>
+          @if (auth.usesPassword()) {
+            <ion-item button detail="false" (click)="go('/profile')">
+              <ion-icon slot="start" name="key-outline"></ion-icon>
+              <ion-label>Cambiar contraseña</ion-label>
+            </ion-item>
+          }
+          @if (!auth.user()?.emailVerified) {
+            <ion-item button detail="false" (click)="go('/profile')">
+              <ion-icon slot="start" name="mail-outline"></ion-icon>
+              <ion-label>
+                Verificar mi correo
+                <p>Aún no está verificado</p>
+              </ion-label>
+            </ion-item>
+          }
+          <ion-item button detail="false" (click)="exportData()">
+            <ion-icon slot="start" name="download-outline"></ion-icon>
+            <ion-label>
+              Exportar mis datos
+              <p>Copia de tus tarjetas (enmascaradas) y recordatorios</p>
+            </ion-label>
+          </ion-item>
+        </ion-list>
 
         <div class="section-label">Seguridad</div>
         <ion-list class="rounded">
@@ -119,6 +158,10 @@ import { friendlyError } from '../../core/utils/errors';
             <ion-icon slot="start" name="help-circle-outline"></ion-icon>
             <ion-label>Ayuda y preguntas frecuentes</ion-label>
           </ion-item>
+          <ion-item button detail="false" (click)="go('/about')">
+            <ion-icon slot="start" name="information-circle-outline"></ion-icon>
+            <ion-label>Acerca de, privacidad y términos</ion-label>
+          </ion-item>
           <ion-item button detail="false" (click)="signOut()">
             <ion-icon slot="start" name="log-out-outline"></ion-icon>
             <ion-label>Cerrar sesión</ion-label>
@@ -128,7 +171,7 @@ import { friendlyError } from '../../core/utils/errors';
             <ion-label color="danger">Eliminar mi cuenta</ion-label>
           </ion-item>
         </ion-list>
-        <p class="foot">E-Wallet 1.0 · {{ auth.mode === 'firebase' ? 'Sincronizado con la nube' : 'Modo demo (solo en este dispositivo)' }}</p>
+        <p class="foot">E-Wallet 1.0.0 · {{ auth.mode === 'firebase' ? 'Sincronizado con la nube' : 'Modo demo (solo en este dispositivo)' }}</p>
       </div>
     </ion-content>
   `,
@@ -191,6 +234,9 @@ export class SettingsPage {
   readonly security = inject(SecurityService);
   readonly settings = inject(SettingsService);
   readonly notifications = inject(NotificationsService);
+  private readonly cards = inject(CardsService);
+  private readonly reminders = inject(RemindersService);
+  private readonly activity = inject(ActivityService);
   private readonly ui = inject(UiService);
   private readonly router = inject(Router);
 
@@ -203,7 +249,7 @@ export class SettingsPage {
   );
 
   constructor() {
-    addIcons({ chevronForwardOutline, helpCircleOutline, keyOutline, lockClosedOutline, logOutOutline, notificationsOutline, personOutline, shieldCheckmarkOutline, timerOutline, trashOutline, fingerPrintOutline });
+    addIcons({ chevronForwardOutline, downloadOutline, informationCircleOutline, mailOutline, helpCircleOutline, keyOutline, lockClosedOutline, logOutOutline, notificationsOutline, personOutline, shieldCheckmarkOutline, timerOutline, trashOutline, fingerPrintOutline });
   }
 
   go(url: string): void {
@@ -247,6 +293,49 @@ export class SettingsPage {
     }
   }
 
+  async exportData(): Promise<void> {
+    if (!(await this.security.confirmIdentity('Confirma tu identidad para exportar'))) return;
+    const data = {
+      exportadoEl: new Date().toISOString(),
+      cuenta: { nombre: this.auth.user()?.displayName ?? '', correo: this.auth.user()?.email ?? '' },
+      tarjetas: this.cards.cards().map((c) => ({
+        alias: c.alias,
+        titular: c.holder,
+        entidad: c.issuer,
+        marca: c.brand,
+        numero: maskCard(c.number),
+        vencimiento: c.expiry,
+        favorita: c.favorite,
+        congelada: c.frozen
+      })),
+      recordatorios: this.reminders.reminders().map((r) => ({
+        titulo: r.title,
+        nota: r.note,
+        fecha: new Date(r.dueAt).toISOString(),
+        repetir: r.repeat,
+        hecho: r.done
+      }))
+    };
+    const text = JSON.stringify(data, null, 2);
+    try {
+      if (Capacitor.isNativePlatform()) {
+        await Share.share({ title: 'Mis datos de E-Wallet', text, dialogTitle: 'Exportar mis datos' });
+      } else {
+        const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'e-wallet-mis-datos.json';
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+      await this.activity.log('data_exported', 'Exportó una copia de sus datos');
+      this.ui.success('Datos exportados');
+    } catch (e) {
+      if ((e as { message?: string })?.message?.toLowerCase().includes('cancel')) return;
+      this.ui.error(friendlyError(e));
+    }
+  }
+
   async signOut(): Promise<void> {
     if (await this.ui.confirm('Cerrar sesión', 'Tendrás que ingresar tu correo y contraseña otra vez.', 'Cerrar sesión')) await this.auth.signOut();
   }
@@ -254,6 +343,7 @@ export class SettingsPage {
   async deleteAccount(): Promise<void> {
     const ok = await this.ui.confirm('Eliminar cuenta', 'Se borrarán tu cuenta, tarjetas, recordatorios y actividad. No se puede deshacer.', 'Continuar', true);
     if (!ok) return;
+    const uid = this.auth.user()?.uid;
     let password: string | null | undefined;
     if (this.auth.usesPassword()) {
       password = await this.ui.prompt('Confirma tu contraseña', 'Por seguridad, escríbela para eliminar tu cuenta.');
@@ -264,6 +354,7 @@ export class SettingsPage {
         await this.auth.reauthenticate(password ?? undefined);
         await this.auth.deleteAccount();
       }, 'Eliminando…');
+      if (uid) this.security.forgetPin(uid);
       this.ui.success('Cuenta eliminada');
     } catch (e) {
       this.ui.error(friendlyError(e));

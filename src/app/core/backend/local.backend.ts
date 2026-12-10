@@ -147,6 +147,14 @@ export class LocalBackend extends Backend {
     if ((await hashPassword(password ?? '', acc.salt)) !== acc.hash) throw { code: 'local/invalid-credential' };
   }
 
+  async updatePassword(password: string): Promise<void> {
+    const acc = this.current();
+    const salt = randomId();
+    const hash = await hashPassword(password, salt);
+    const list = this.accounts().map((a) => (a.uid === acc.uid ? { ...a, salt, hash } : a));
+    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list));
+  }
+
   async updateDisplayName(name: string): Promise<void> {
     const acc = this.current();
     const list = this.accounts().map((a) => (a.uid === acc.uid ? { ...a, name } : a));
