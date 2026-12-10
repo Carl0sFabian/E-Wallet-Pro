@@ -17,8 +17,12 @@ export const guestGuard: CanActivateFn = async () => {
   return user ? router.createUrlTree(['/app/cards']) : true;
 };
 
-export const pinGuard: CanActivateFn = () => {
+export const pinGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
   const security = inject(SecurityService);
   const router = inject(Router);
+  const user = await auth.waitUntilReady();
+  if (!user) return router.createUrlTree(['/login']);
+  security.prepare(user.uid, auth.fresh);
   return security.hasPin() ? true : router.createUrlTree(['/setup-pin']);
 };

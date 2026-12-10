@@ -46,12 +46,17 @@ export class SecurityService {
   private hiddenAt = 0;
   private bound = false;
 
-  async start(uid: string, unlocked = false): Promise<void> {
+  prepare(uid: string, unlocked = false): void {
+    if (this.uid === uid) return;
     this.uid = uid;
     this.hasPin.set(!!this.read());
+    this.locked.set(this.hasPin() && !unlocked);
+  }
+
+  async start(uid: string, unlocked = false): Promise<void> {
+    this.prepare(uid, unlocked);
     await this.refreshBiometric();
     this.bindLifecycle();
-    this.locked.set(this.hasPin() && !unlocked);
   }
 
   stop(): void {
