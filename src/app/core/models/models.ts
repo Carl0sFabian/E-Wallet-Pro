@@ -9,6 +9,8 @@ export interface Profile {
   name: string;
   email: string;
   createdAt: number;
+  photo?: string;
+  sessionEpoch?: number;
 }
 
 export type CardBrand = 'visa' | 'mastercard' | 'amex' | 'diners' | 'discover' | 'other';
@@ -64,6 +66,7 @@ export type ActivityType =
   | 'password_reset'
   | 'password_changed'
   | 'data_exported'
+  | 'sessions_closed'
   | 'new_device';
 
 export interface Activity {

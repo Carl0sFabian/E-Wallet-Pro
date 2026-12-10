@@ -180,6 +180,10 @@ export class LocalBackend extends Backend {
     );
   }
 
+  watchDoc<T>(docPath: string): Observable<T | null> {
+    return this.store$.pipe(map((store) => (store[docPath] === undefined ? null : (store[docPath] as T))));
+  }
+
   async get<T>(docPath: string): Promise<T | null> {
     const value = this.readStore()[docPath];
     return value === undefined ? null : (value as T);

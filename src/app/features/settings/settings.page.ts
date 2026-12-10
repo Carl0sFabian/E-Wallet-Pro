@@ -43,12 +43,13 @@ import { NotificationsService } from '../../core/services/notifications.service'
 import { SecurityService } from '../../core/services/security.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { UiService } from '../../core/services/ui.service';
+import { AvatarComponent } from '../../shared/avatar.component';
 import { friendlyError } from '../../core/utils/errors';
 
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [IonHeader, IonToolbar, IonTitle, IonContent, IonList, IonItem, IonLabel, IonIcon, IonToggle, IonSelect, IonSelectOption, IonSegment, IonSegmentButton],
+  imports: [IonHeader, IonToolbar, IonTitle, IonContent, IonList, IonItem, IonLabel, IonIcon, IonToggle, IonSelect, IonSelectOption, IonSegment, IonSegmentButton, AvatarComponent],
   template: `
     <ion-header>
       <ion-toolbar><ion-title>Ajustes</ion-title></ion-toolbar>
@@ -56,7 +57,7 @@ import { friendlyError } from '../../core/utils/errors';
     <ion-content>
       <div class="page">
         <div class="surface profile" (click)="go('/profile')" role="button" tabindex="0">
-          <div class="avatar">{{ initials() }}</div>
+          <app-avatar [photo]="auth.photo()" [initials]="initials()" [size]="56"></app-avatar>
           <div class="who">
             <strong>{{ auth.user()?.displayName || 'Sin nombre' }}</strong>
             <span>{{ auth.user()?.email }}</span>

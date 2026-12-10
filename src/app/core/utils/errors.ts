@@ -16,6 +16,8 @@ const MESSAGES: Record<string, string> = {
   'permission-denied': 'No tienes permiso para realizar esta acción',
   unavailable: 'Servicio no disponible. Inténtalo de nuevo',
   'local/email-in-use': 'Ese correo ya tiene una cuenta. Inicia sesión',
+  'local/not-image': 'Elige un archivo de imagen válido',
+  'local/image-too-big': 'La imagen es muy pesada. Elige una de menos de 15 MB',
   'local/invalid-credential': 'Correo o contraseña incorrectos'
 };
 

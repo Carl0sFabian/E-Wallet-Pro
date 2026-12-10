@@ -22,6 +22,7 @@ export abstract class Backend {
   abstract deleteAccount(): Promise<void>;
 
   abstract watch<T>(collectionPath: string): Observable<(T & { id: string })[]>;
+  abstract watchDoc<T>(docPath: string): Observable<T | null>;
   abstract get<T>(docPath: string): Promise<T | null>;
   abstract set(docPath: string, data: object): Promise<void>;
   abstract add(collectionPath: string, data: object): Promise<string>;

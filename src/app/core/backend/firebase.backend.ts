@@ -147,6 +147,16 @@ export class FirebaseBackend extends Backend {
     );
   }
 
+  watchDoc<T>(docPath: string): Observable<T | null> {
+    return new Observable((sub) =>
+      onSnapshot(
+        doc(this.db, docPath),
+        (snap) => sub.next(snap.exists() ? (snap.data() as T) : null),
+        (e) => sub.error(e)
+      )
+    );
+  }
+
   async get<T>(docPath: string): Promise<T | null> {
     const snap = await getDoc(doc(this.db, docPath));
     return snap.exists() ? (snap.data() as T) : null;

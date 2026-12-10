@@ -11,9 +11,11 @@ service cloud.firestore {
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 80;
       allow update: if isOwner(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','photo','sessionEpoch'])
         && request.resource.data.name is string
-        && request.resource.data.name.size() <= 80;
+        && request.resource.data.name.size() <= 80
+        && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() <= 120000))
+        && (!('sessionEpoch' in request.resource.data) || request.resource.data.sessionEpoch is int);
       allow delete: if isOwner(uid);
 
       match /cards/{cardId} {

@@ -2,19 +2,22 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonInputPasswordToggle, IonSpinner, IonTitle, IonToolbar } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { checkmarkCircle, createOutline, logOutOutline, mailOutline, alertCircleOutline } from 'ionicons/icons';
+import { alertCircleOutline, cameraOutline, checkmarkCircle, createOutline, logOutOutline, mailOutline, phonePortraitOutline, trashOutline } from 'ionicons/icons';
 import { AuthService } from '../../core/services/auth.service';
 import { CardsService } from '../../core/services/cards.service';
+import { SecurityService } from '../../core/services/security.service';
 import { UiService } from '../../core/services/ui.service';
 import { friendlyError } from '../../core/utils/errors';
+import { fileToAvatar } from '../../core/utils/image.utils';
 import { isPasswordValid } from '../../core/utils/password.utils';
+import { AvatarComponent } from '../../shared/avatar.component';
 
 const strongPassword = (c: AbstractControl): ValidationErrors | null => (isPasswordValid(c.value) ? null : { weak: true });
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [ReactiveFormsModule, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonButton, IonIcon, IonInput, IonInputPasswordToggle, IonSpinner],
+  imports: [ReactiveFormsModule, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonButton, IonIcon, IonInput, IonInputPasswordToggle, IonSpinner, AvatarComponent],
   template: `
     <ion-header>
       <ion-toolbar>
@@ -25,13 +28,23 @@ const strongPassword = (c: AbstractControl): ValidationErrors | null => (isPassw
     <ion-content>
       <div class="page">
         <div class="surface hero">
-          <div class="avatar">{{ initials() }}</div>
+          <button class="avatar-btn" type="button" (click)="file.click()" [disabled]="photoBusy()" aria-label="Cambiar foto de perfil">
+            <app-avatar [photo]="auth.photo()" [initials]="initials()" [size]="96"></app-avatar>
+            <span class="cam"><ion-icon name="camera-outline"></ion-icon></span>
+          </button>
+          <input #file type="file" accept="image/*" hidden (change)="pickPhoto($event)" />
           <strong class="name">{{ auth.user()?.displayName || 'Sin nombre' }}</strong>
           <span class="mail">{{ auth.user()?.email }}</span>
           <ion-button fill="outline" size="small" (click)="rename()">
             <ion-icon slot="start" name="create-outline"></ion-icon>
             Editar nombre
           </ion-button>
+          @if (auth.photo()) {
+            <ion-button fill="clear" size="small" color="medium" (click)="removePhoto()">
+              <ion-icon slot="start" name="trash-outline"></ion-icon>
+              Quitar foto
+            </ion-button>
+          }
         </div>
 
         <div class="section-label">Tu cuenta</div>
@@ -119,6 +132,15 @@ const strongPassword = (c: AbstractControl): ValidationErrors | null => (isPassw
           </div>
         }
 
+        <div class="section-label">Sesiones</div>
+        <div class="surface">
+          <p class="hint">Si perdiste un dispositivo o ves actividad que no reconoces, cierra la sesión en todos los demás. Este dispositivo seguirá con tu sesión abierta.</p>
+          <ion-button expand="block" fill="outline" color="danger" (click)="signOutOthers()">
+            <ion-icon slot="start" name="phone-portrait-outline"></ion-icon>
+            Cerrar sesión en los demás dispositivos
+          </ion-button>
+        </div>
+
         <ion-button class="out" expand="block" fill="outline" color="medium" (click)="signOut()">
           <ion-icon slot="start" name="log-out-outline"></ion-icon>
           Cerrar sesión
@@ -135,18 +157,35 @@ const strongPassword = (c: AbstractControl): ValidationErrors | null => (isPassw
         gap: 4px;
         text-align: center;
       }
-      .avatar {
-        width: 84px;
-        height: 84px;
+      .avatar-btn {
+        position: relative;
+        padding: 0;
+        border: 0;
+        background: none;
+        border-radius: 50%;
+        margin-bottom: 6px;
+        cursor: pointer;
+        box-shadow: var(--app-shadow);
+      }
+      .cam {
+        position: absolute;
+        right: -2px;
+        bottom: -2px;
+        width: 32px;
+        height: 32px;
         border-radius: 50%;
         display: grid;
         place-items: center;
-        font-weight: 800;
-        font-size: 30px;
+        font-size: 17px;
         color: #fff;
-        background: var(--app-gradient);
-        box-shadow: var(--app-shadow);
-        margin-bottom: 6px;
+        background: var(--ion-color-primary);
+        border: 3px solid var(--ion-item-background, #fff);
+      }
+      .hint {
+        margin: 0 0 12px;
+        font-size: 13px;
+        color: var(--ion-color-medium);
+        line-height: 1.5;
       }
       .name {
         font-size: 20px;
@@ -222,12 +261,14 @@ const strongPassword = (c: AbstractControl): ValidationErrors | null => (isPassw
 export class ProfilePage implements OnInit {
   readonly auth = inject(AuthService);
   readonly cards = inject(CardsService);
+  private readonly security = inject(SecurityService);
   private readonly ui = inject(UiService);
   private readonly fb = inject(FormBuilder);
 
   readonly open = signal(false);
   readonly busy = signal(false);
   readonly sending = signal(false);
+  readonly photoBusy = signal(false);
   readonly wait = signal(0);
   readonly createdAt = signal(0);
   readonly form = this.fb.nonNullable.group({
@@ -251,7 +292,7 @@ export class ProfilePage implements OnInit {
   private timer?: ReturnType<typeof setInterval>;
 
   constructor() {
-    addIcons({ checkmarkCircle, createOutline, logOutOutline, mailOutline, alertCircleOutline });
+    addIcons({ alertCircleOutline, cameraOutline, checkmarkCircle, createOutline, logOutOutline, mailOutline, phonePortraitOutline, trashOutline });
   }
 
   async ngOnInit(): Promise<void> {
@@ -269,6 +310,43 @@ export class ProfilePage implements OnInit {
     try {
       await this.auth.updateName(name);
       this.ui.success('Nombre actualizado');
+    } catch (e) {
+      this.ui.error(friendlyError(e));
+    }
+  }
+
+  async pickPhoto(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.photoBusy.set(true);
+    try {
+      await this.auth.updatePhoto(await fileToAvatar(file));
+      this.ui.success('Foto actualizada');
+    } catch (e) {
+      this.ui.error(friendlyError(e));
+    } finally {
+      this.photoBusy.set(false);
+    }
+  }
+
+  async removePhoto(): Promise<void> {
+    if (!(await this.ui.confirm('Quitar foto', 'Volverás a ver tus iniciales.', 'Quitar'))) return;
+    try {
+      await this.auth.updatePhoto('');
+      this.ui.success('Foto eliminada');
+    } catch (e) {
+      this.ui.error(friendlyError(e));
+    }
+  }
+
+  async signOutOthers(): Promise<void> {
+    if (!(await this.security.confirmIdentity('Confirma tu identidad'))) return;
+    if (!(await this.ui.confirm('Cerrar otras sesiones', 'Se cerrará tu sesión en todos los demás dispositivos. En este seguirás conectado.', 'Cerrar sesiones', true))) return;
+    try {
+      await this.ui.busy(() => this.auth.signOutOthers(), 'Cerrando sesiones…');
+      this.ui.success('Sesiones cerradas en los demás dispositivos');
     } catch (e) {
       this.ui.error(friendlyError(e));
     }

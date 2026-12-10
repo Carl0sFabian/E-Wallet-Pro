@@ -40,6 +40,7 @@ const META: Record<ActivityType, { label: string; icon: string; tone: string }> 
   password_reset: { label: 'Cambio de contraseña', icon: 'key-outline', tone: 'primary' },
   password_changed: { label: 'Contraseña cambiada', icon: 'key-outline', tone: 'primary' },
   data_exported: { label: 'Datos exportados', icon: 'create-outline', tone: 'warning' },
+  sessions_closed: { label: 'Sesiones cerradas', icon: 'log-out-outline', tone: 'warning' },
   new_device: { label: 'Dispositivo nuevo', icon: 'phone-portrait-outline', tone: 'danger' }
 };
 
